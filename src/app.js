@@ -1,5 +1,5 @@
 import { DEFAULTS, simulate, phaseAt } from './physics.js';
-import { EngineRenderer, drawChart } from './renderer.js';
+import { EngineRenderer, drawChart } from './renderer.js?v=full-engine-view-1';
 import { catalog } from './data.js';
 
 const $ = id => document.getElementById(id);
