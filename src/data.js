@@ -1,0 +1,18 @@
+export const catalog = [
+  {name:'Otto · cuatro tiempos',type:'Combustión interna',tag:'SIMULADOR ACTIVO',color:'amber',desc:'Encendido por chispa y ciclo ideal de aire estándar.',ready:true},
+  {name:'Diésel · cuatro tiempos',type:'Combustión interna',tag:'CICLO IDEAL ACTIVO',color:'amber',desc:'Compresión elevada y adición de calor aproximada a presión constante.',ready:true,cycle:'diesel'},
+  {name:'Motor de dos tiempos',type:'Combustión interna',tag:'EN DESARROLLO',color:'amber',desc:'Ciclo compacto con renovación de carga integrada.'},
+  {name:'Wankel',type:'Combustión interna',tag:'EN DESARROLLO',color:'amber',desc:'Motor rotativo de cámara trocoidal.'},
+  {name:'Motor radial',type:'Combustión interna',tag:'EN DESARROLLO',color:'amber',desc:'Cilindros dispuestos alrededor del cigüeñal.'},
+  {name:'Diésel marino 2T',type:'Combustión interna',tag:'EN DESARROLLO',color:'amber',desc:'Ciclo de barrido uniflujo a gran escala.'},
+  {name:'Stirling α · β · γ',type:'Motores térmicos',tag:'EN DESARROLLO',color:'blue',desc:'Conversión de calor externo en trabajo mediante gas cerrado.'},
+  {name:'Máquina de vapor',type:'Motores térmicos',tag:'EN DESARROLLO',color:'blue',desc:'Expansión de vapor en mecanismo alternativo.'},
+  {name:'Turbina de gas',type:'Motores térmicos',tag:'EN DESARROLLO',color:'blue',desc:'Compresión, combustión continua y expansión.'},
+  {name:'Turbojet',type:'Motores térmicos',tag:'EN DESARROLLO',color:'blue',desc:'Empuje por expansión de gases a alta velocidad.'},
+  {name:'Turbofan',type:'Motores térmicos',tag:'EN DESARROLLO',color:'blue',desc:'Turbina de gas con flujo de derivación.'},
+  {name:'Turbocompresor',type:'Sistemas',tag:'EN DESARROLLO',color:'violet',desc:'Compresor accionado por los gases de escape.'},
+  {name:'Carburador',type:'Sistemas',tag:'EN DESARROLLO',color:'violet',desc:'Dosificación de mezcla por efecto Venturi.'},
+  {name:'Distribución y válvulas',type:'Sistemas',tag:'EN DESARROLLO',color:'violet',desc:'Sincronización del intercambio de gases.'},
+  {name:'Refrigeración',type:'Sistemas',tag:'EN DESARROLLO',color:'violet',desc:'Gestión de transferencia térmica del motor.'},
+  {name:'Lubricación',type:'Sistemas',tag:'EN DESARROLLO',color:'violet',desc:'Reducción de fricción y control térmico.'},
+];
