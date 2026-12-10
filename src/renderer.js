@@ -14,12 +14,89 @@ const info = {
 export class EngineRenderer {
   constructor(canvas, onSelect) {
     this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.onSelect = onSelect;
-    this.section = true; this.pointer = null;
+    this.section = true; this.fullEngine = false; this.pointer = null;
     canvas.addEventListener('click', e => {
       const rect = canvas.getBoundingClientRect();
       const x = e.clientX - rect.left, y = e.clientY - rect.top;
       if (this.pointer) { const key = this.pointer(x, y); if (key) onSelect(info[key]); }
     });
+  }
+  drawFullEngine(theta, sim, w, h, unit) {
+    const c=this.ctx, count=sim.config.cylinders, layout=sim.config.layout;
+    const bankCount=layout==='inline'?count:Math.ceil(count/2);
+    const shaftLength=Math.min(w-110,Math.max(92,bankCount*47));
+    const pitch=bankCount>1?shaftLength/(bankCount-1):0;
+    const strokePx=Math.max(18,Math.min(43,h*.135,bankCount>5?pitch*.72:43));
+    const borePx=Math.min(34,Math.max(15,strokePx*.72));
+    const cx=w*.5, crankY=h*(layout==='v'?.72:.69);
+    const entries=[];
+    for(let i=0;i<count;i++){
+      const bank=layout==='inline'?0:i%2, index=layout==='inline'?i:Math.floor(i/2);
+      const bankSize=layout==='inline'?count:Math.ceil((count-bank)/2);
+      let x,y,alpha=0;
+      if(layout==='boxer'){
+        x=cx; y=h*.5+(index-(bankSize-1)/2)*Math.min(42,(h-100)/Math.max(1,bankSize-1));
+        alpha=bank===0?Math.PI/2:-Math.PI/2;
+      }else{
+        x=cx+(index-(bankSize-1)/2)*pitch; y=crankY;
+        if(layout==='v')alpha=bank===0?.58:-.58;
+      }
+      entries.push({i,bank,x,y,alpha});
+    }
+    c.save();
+    // shared crankcase and shaft make the separate cylinders read as one engine
+    c.fillStyle='#cbd5ce';c.strokeStyle='#7c8b81';c.lineWidth=2*unit;
+    if(layout==='boxer'){
+      c.beginPath();c.roundRect(cx-34*unit,h*.5-shaftLength*.55,68*unit,shaftLength*1.1,14*unit);c.fill();c.stroke();
+      c.strokeStyle='#68766d';c.lineWidth=9*unit;c.beginPath();c.moveTo(cx,h*.5-shaftLength*.52);c.lineTo(cx,h*.5+shaftLength*.52);c.stroke();
+    }else{
+      const caseY=crankY+8*unit, caseW=shaftLength+(layout==='v'?strokePx*2:36*unit);
+      c.beginPath();c.roundRect(cx-caseW/2,caseY,caseW,56*unit,12*unit);c.fill();c.stroke();
+      c.strokeStyle='#68766d';c.lineWidth=9*unit;c.beginPath();c.moveTo(cx-caseW*.44,crankY+27*unit);c.lineTo(cx+caseW*.44,crankY+27*unit);c.stroke();
+    }
+    const hits=[];
+    for(const entry of entries){
+      const {i,x,y,alpha}=entry, phase=phaseAt(theta+i*720/count), motion=mechanismPoints(theta+i*720/count,sim.config);
+      const scale=strokePx/sim.config.stroke, pistonY=motion.pistonY*scale, pinX=motion.crankX*scale, pinY=motion.crankY*scale;
+      const pistonH=strokePx*.24, top=-strokePx*2.48, bottom=strokePx*.22;
+      const cos=Math.cos(alpha),sin=Math.sin(alpha);
+      const world=(lx,ly)=>[x+lx*cos+ly*sin,y-lx*sin+ly*cos];
+      c.save();c.translate(x,y);c.rotate(-alpha);
+      // cylinder sleeve, head, and cooling fins
+      c.fillStyle=this.section?'#e7ece8':'#aebbb2';c.strokeStyle='#718077';c.lineWidth=1.6*unit;
+      c.beginPath();c.roundRect(-borePx*.72,top,borePx*1.44,bottom-top,5*unit);c.fill();c.stroke();
+      c.fillStyle='#aab7ae';c.beginPath();c.roundRect(-borePx*.86,top-11*unit,borePx*1.72,17*unit,4*unit);c.fill();c.stroke();
+      c.strokeStyle='#9daaa1';c.lineWidth=2*unit;
+      for(let fin=0;fin<4;fin++){const fy=top+strokePx*(.38+fin*.27);c.beginPath();c.moveTo(-borePx*.96,fy);c.lineTo(-borePx*.74,fy);c.moveTo(borePx*.74,fy);c.lineTo(borePx*.96,fy);c.stroke();}
+      if(this.section){
+        c.fillStyle='#c9d2cc';c.beginPath();c.roundRect(-borePx*.66,top+7*unit,borePx*1.32,11*unit,2*unit);c.fill();
+        c.save();c.beginPath();c.rect(-borePx*.52,top+18*unit,borePx*1.04,Math.max(1,pistonY-pistonH/2-top-18*unit));c.clip();
+        c.fillStyle=phase==='intake'?'rgba(86,190,157,.25)':phase==='exhaust'?'rgba(117,139,130,.22)':phase==='power'?'rgba(244,145,73,.34)':'rgba(153,165,141,.13)';c.fillRect(-borePx*.52,top+18*unit,borePx*1.04,strokePx*2.5);c.restore();
+        // miniature moving assembly, all cylinders share the live crank angle
+        c.strokeStyle='#68766d';c.lineWidth=5*unit;c.lineCap='round';c.beginPath();c.moveTo(0,pistonY);c.lineTo(pinX,pinY);c.stroke();
+        c.strokeStyle='#829189';c.fillStyle='#829189';c.lineWidth=1.5*unit;c.beginPath();c.roundRect(-borePx*.48,pistonY-pistonH/2,borePx*.96,pistonH,3*unit);c.fill();c.stroke();
+        c.strokeStyle='#45524b';c.lineWidth=1*unit;c.beginPath();c.moveTo(-borePx*.43,pistonY-pistonH*.12);c.lineTo(borePx*.43,pistonY-pistonH*.12);c.stroke();
+        c.fillStyle='#d9dfdb';c.strokeStyle='#69776f';c.lineWidth=2*unit;c.beginPath();c.arc(0,0,strokePx*.2,0,Math.PI*2);c.fill();c.stroke();
+        c.fillStyle='#d0d8d2';c.beginPath();c.arc(pinX,pinY,strokePx*.09,0,Math.PI*2);c.fill();c.stroke();
+        hits.push({key:'piston',...Object.fromEntries(['x','y'].map((k,j)=>[k,world(0,pistonY)[j]])),rx:borePx*.62,ry:borePx*.62});
+        const rodMid=world(pinX/2,(pistonY+pinY)/2);hits.push({key:'rod',x:rodMid[0],y:rodMid[1],rx:strokePx*.42,ry:strokePx*.42});
+      }
+      c.restore();
+      const crankPoint=world(pinX,pinY);hits.push({key:'crank',x:crankPoint[0],y:crankPoint[1],rx:strokePx*.24,ry:strokePx*.24});
+    }
+    // labels and phase markers identify every cylinder in the assembly
+    c.font=`${9*unit}px "DM Mono", monospace`;c.textAlign='center';
+    for(const entry of entries){
+      const {i,x,y,alpha}=entry, phase=phaseAt(theta+i*720/count), cos=Math.cos(alpha),sin=Math.sin(alpha);
+      const headX=x+(-Math.sin(alpha))*strokePx*2.58,headY=y+(-Math.cos(alpha))*strokePx*2.58;
+      c.fillStyle='#6f7f74';c.fillText(String(i+1).padStart(2,'0'),headX,headY-6*unit);
+      c.fillStyle=phase==='intake'?'#75bca4':phase==='exhaust'?'#9ca9a0':phase==='power'?'#e4a06b':'#9ca58f';
+      c.beginPath();c.arc(x,y,3.8*unit,0,Math.PI*2);c.fill();
+    }
+    c.textAlign='left';c.fillStyle='#849189';c.font=`${9*unit}px "DM Mono", monospace`;
+    c.fillText(`${layout==='inline'?'EN LÍNEA':layout==='v'?'EN V':'BÓXER'} · ${count} CILINDROS`,14,h-14);
+    this.pointer=(px,py)=>{for(const hit of hits.slice().reverse())if(((px-hit.x)/hit.rx)**2+((py-hit.y)/hit.ry)**2<=1)return hit.key;return null;};
+    c.restore();
   }
   draw(theta, sim) {
     const c = this.ctx, rect = this.canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -28,6 +105,7 @@ export class EngineRenderer {
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, rect.width, rect.height);
     c.fillStyle = '#f6f8f5'; c.fillRect(0, 0, rect.width, rect.height);
     const w = rect.width, h = rect.height, scale = Math.min(w / 550, h / 420);
+    if(this.fullEngine){this.drawFullEngine(theta,sim,w,h,scale);return;}
     const cx = w * .51, top = Math.max(26, h * .08), unit = scale;
     if (!this.section) {
       const x=cx-91*unit,y=top+31*unit,bw=182*unit,bh=Math.min(286*unit,h*.72),crankY=y+bh*.76;

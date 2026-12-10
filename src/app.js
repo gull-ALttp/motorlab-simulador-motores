@@ -21,6 +21,7 @@ function refresh() {
   result = simulate(config);
   const cycleName=config.cycle==='otto'?'Otto':'Diésel ideal';
   $('engineTitle').textContent=`Motor de cuatro tiempos · ${cycleName}`;$('cycleBreadcrumb').textContent=`4 TIEMPOS · ${cycleName.toUpperCase()}`;
+  $('engineViewTitle').textContent=engine.fullEngine?`Motor completo · ${config.layout==='inline'?'en línea':config.layout==='v'?'en V':'bóxer'}`:'Conjunto monocilíndrico';
   $('advance').closest('.field').classList.toggle('hidden',config.cycle==='diesel');
   $('rpmValue').textContent=formatter(config.rpm); $('torqueValue').textContent=formatter(result.metrics.torque,1);
   $('powerValue').textContent=formatter(result.metrics.power/1000,1); $('hpValue').textContent=`${formatter(result.metrics.power/735.499,1)} CV`;
@@ -37,7 +38,7 @@ function refresh() {
 function renderAngle(){
   const a=((angle%720)+720)%720, phase=phaseAt(a), phaseData=phaseInfo[phase];
   $('angleReadout').textContent=`${String(Math.floor(a)).padStart(3,'0')}°`; $('dialAngle').textContent=`${String(Math.floor(a)).padStart(3,'0')}°`;
-  $('phaseBadge').textContent=engine.section?phaseData[0]:'VISTA EXTERIOR'; $('insightPhase').textContent=phaseData[0]; $('insightTitle').textContent=phaseData[1]; $('insightText').textContent=phaseData[2];
+  $('phaseBadge').textContent=engine.fullEngine?`MOTOR COMPLETO · ${config.cylinders} CIL.`:engine.section?phaseData[0]:'VISTA EXTERIOR'; $('insightPhase').textContent=phaseData[0]; $('insightTitle').textContent=phaseData[1]; $('insightText').textContent=phaseData[2];
   const sample=result.trace[Math.min(result.trace.length-1,Math.round(a/2))]||result.trace[0];
   $('currentPressure').textContent=`${formatter(sample.pressure/1e5,2)} bar`; $('currentTemperature').textContent=`${formatter(sample.temperature,0)} K`;
   const dial = document.querySelector('.cycle-dial'); dial.style.setProperty('--angle',`${a/2}deg`);
@@ -83,7 +84,8 @@ $('rpm').addEventListener('input',e=>$('rpmValue').textContent=formatter(+e.targ
 $('advancedBtn').addEventListener('click',()=>{$('advancedFields').classList.toggle('hidden');$('advancedBtn').textContent=$('advancedFields').classList.contains('hidden')?'AVANZADO⌄':'AVANZADO⌃';});
 $('resetBtn').addEventListener('click',()=>{config={...DEFAULTS};fields.forEach(id=>{const el=$(id);if(id==='cycleType')el.value='otto';else if(id==='initialPressure')el.value=1;else if(id==='load')el.value=65;else if(id==='bore'||id==='stroke')el.value=86;else el.value=config[id]??el.value;});angle=548;running=true;$('playBtn').textContent='Ⅱ';$('speed').value=3;speedFactor=.052;$('speedText').textContent='0.05×';refresh();draw();});
 $('speed').value=3; speedFactor=.052; $('speedText').textContent='0.05×';
-document.querySelectorAll('[data-section]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-section]').forEach(b=>b.classList.remove('selected'));btn.classList.add('selected');engine.section=btn.dataset.section==='section';$('phaseBadge').textContent=engine.section?phaseInfo[phaseAt(angle)][0]:'VISTA EXTERIOR';}));
+document.querySelectorAll('[data-section]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-section]').forEach(b=>{b.classList.remove('selected');b.setAttribute('aria-pressed','false');});btn.classList.add('selected');btn.setAttribute('aria-pressed','true');engine.section=btn.dataset.section==='section';renderAngle();draw();}));
+document.querySelectorAll('[data-engine-view]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-engine-view]').forEach(b=>{b.classList.remove('selected');b.setAttribute('aria-pressed','false');});btn.classList.add('selected');btn.setAttribute('aria-pressed','true');engine.fullEngine=btn.dataset.engineView==='full';$('componentTip').classList.add('hidden');refresh();draw();}));
 document.querySelectorAll('[data-chart]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-chart]').forEach(b=>b.classList.remove('selected'));btn.classList.add('selected');chartKind=btn.dataset.chart;renderChart();}));
 function renderLibrary(){
   const grid=$('libraryGrid'), q=libraryFilter.toLocaleLowerCase('es');
