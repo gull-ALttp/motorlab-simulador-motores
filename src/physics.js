@@ -29,22 +29,20 @@ const volumeAt = (deg, c) => geometry(deg, c).volume;
 
 export function simulate(config = DEFAULTS, stepDeg = 2) {
   const c = { ...DEFAULTS, ...config };
-  c.rpm = clamp(+c.rpm, 600, 6000);
-  c.cylinders = clamp(Math.round(+c.cylinders), 1, 12);
-  c.bore = clamp(+c.bore, 0.06, 0.12);
-  c.stroke = clamp(+c.stroke, 0.05, 0.11);
-  c.compression = clamp(+c.compression, 7, 14);
+  c.rpm = clamp(+c.rpm, 600, 9000);
+  c.cylinders = clamp(Math.round(+c.cylinders), 1, 16);
+  c.bore = clamp(+c.bore, 0.06, 0.14);
+  c.stroke = clamp(+c.stroke, 0.05, 0.15);
+  c.compression = clamp(+c.compression, 4.5, 14);
   c.advance = clamp(+c.advance, 0, 35);
   c.initialTemp = clamp(+c.initialTemp, 260, 360);
   c.initialPressure = clamp(+c.initialPressure, 80000, 120000);
   c.load = clamp(+c.load, 0.1, 1);
   c.cycle = c.cycle === 'diesel' ? 'diesel' : 'otto';
-  c.layout = ['inline','v','boxer'].includes(c.layout) ? c.layout : 'inline';
+  c.layout = ['inline','v','boxer','w'].includes(c.layout) ? c.layout : 'inline';
   const { gamma, R, cv, cp, lhv } = AIR;
   const Vc = volumeAt(0, c), Vmax = volumeAt(180, c), swept = Vmax - Vc;
   const p0 = c.initialPressure, t0 = c.initialTemp;
-  // Diesel heat addition begins at TDC and continues into the power stroke;
-  // Otto heat addition is idealized at the user-selected spark advance.
   const startAngle = c.cycle === 'diesel' ? 720 : 720 - c.advance;
   const vIgn = c.cycle === 'diesel' ? Vc : volumeAt(startAngle, c);
   const tIgn = t0 * (Vmax / vIgn) ** (gamma - 1), pIgn = p0 * (Vmax / vIgn) ** gamma;
@@ -68,7 +66,6 @@ export function simulate(config = DEFAULTS, stepDeg = 2) {
     if (theta <= 180) {
       phase = 'power';
       if (c.cycle === 'diesel' && V <= vCut) {
-        // Ideal Diesel heat addition: constant pressure until the cut-off volume.
         T = tIgn * (V / Vc); P = pIgn;
       } else if (c.cycle === 'diesel') {
         T = tBurn * (vCut / V) ** (gamma - 1); P = pBurn * (vCut / V) ** gamma;
@@ -90,11 +87,10 @@ export function simulate(config = DEFAULTS, stepDeg = 2) {
     const entropy = cv * Math.log(T / t0) + R * Math.log(V / Vmax);
     trace.push({ angle: theta, volume: V, pressure: P, temperature: T, entropy, phase });
   }
-  // Trapezoidal indicated work, with intake/exhaust manifold pressure approximations.
   let work = 0;
   for (let i = 1; i < trace.length; i++) work += (trace[i - 1].pressure + trace[i].pressure) / 2 * (trace[i].volume - trace[i - 1].volume);
   const imep = work / swept;
-  const fmep = 65000 + 12 * c.rpm; // simple speed-dependent friction estimate in Pa
+  const fmep = 65000 + 12 * c.rpm;
   const bmep = Math.max(0, imep - fmep);
   const indicatedEfficiency = Math.max(0, work / (qIn * (p0 * Vmax / (R * t0))));
   const displacement = swept * c.cylinders;
