@@ -1,3 +1,8 @@
+const car = (name, desc, cylinders, layout, bore, stroke, compression, rpm, color='amber') => ({
+  name, type:'Coches históricos', tag:'PERFIL EDUCATIVO', color, desc, ready:true, cycle:'otto',
+  config:{cylinders,layout,bore:bore/1000,stroke:stroke/1000,compression,rpm,load:.72}
+});
+
 export const catalog = [
   {name:'Otto · cuatro tiempos',type:'Combustión interna',tag:'SIMULADOR ACTIVO',color:'amber',desc:'Encendido por chispa y ciclo ideal de aire estándar.',ready:true},
   {name:'Diésel · cuatro tiempos',type:'Combustión interna',tag:'CICLO IDEAL ACTIVO',color:'amber',desc:'Compresión elevada y adición de calor aproximada a presión constante.',ready:true,cycle:'diesel'},
@@ -15,4 +20,32 @@ export const catalog = [
   {name:'Distribución y válvulas',type:'Sistemas',tag:'EN DESARROLLO',color:'violet',desc:'Sincronización del intercambio de gases.'},
   {name:'Refrigeración',type:'Sistemas',tag:'EN DESARROLLO',color:'violet',desc:'Gestión de transferencia térmica del motor.'},
   {name:'Lubricación',type:'Sistemas',tag:'EN DESARROLLO',color:'violet',desc:'Reducción de fricción y control térmico.'},
+
+  car('Ford Model T · 2.9 L','Cuatro cilindros en línea del automóvil que popularizó la producción en cadena.',4,'inline',95.25,101.6,4.5,1600),
+  car('Volkswagen Escarabajo · 1600','Motor bóxer de cuatro cilindros refrigerado por aire.',4,'boxer',85.5,69,7.5,4000),
+  car('Citroën 2CV6 · 602 cc','Bóxer bicilíndrico pequeño, ligero y refrigerado por aire.',2,'boxer',74,70,7.5,5500),
+  car('Fiat 500 clásico · 499 cc','Bicilíndrico en línea trasero de la primera generación.',2,'inline',67.4,70,7.1,5000),
+  car('Mini Cooper S Mk I · 1275','Cuatro cilindros en línea de altas prestaciones para su época.',4,'inline',70.6,81.3,9,6000),
+  car('Mercedes-Benz 300 SL · 3.0 L','Seis cilindros en línea del icónico alas de gaviota.',6,'inline',85,88.4,8.5,6000),
+  car('Bugatti Type 35 · 2.0 L','Ocho cilindros en línea del legendario coche de carreras.',8,'inline',60,88,5.2,6000),
+  car('Bugatti Type 35B · 2.3 L','Evolución sobrealimentada del ocho en línea de competición.',8,'inline',60,100,5.2,6000),
+  car('Bugatti Type 41 Royale · 12.7 L','Enorme ocho cilindros en línea, pensado para el máximo lujo.',8,'inline',125,130,5.5,2000),
+  car('Bugatti Type 57SC Atlantic · 3.3 L','Ocho cilindros en línea con compresor, uno de los clásicos más exclusivos.',8,'inline',72,100,6.5,5000),
+  car('Bugatti EB110 GT · 3.5 L','V12 con cuatro turbocompresores, icono de la era moderna de Bugatti.',12,'v',81,56.6,8,8250),
+  car('Bugatti Veyron · W16 8.0 L','Motor W16 de cuatro turbocompresores, perfil de referencia.',16,'w',86,86,9,6000),
+  car('Bugatti Chiron · W16 8.0 L','Evolución del W16 de Bugatti para el Chiron.',16,'w',86,86,9,6700),
+  car('Ferrari 250 GTO · V12 3.0 L','Doce cilindros en V de un gran turismo de competición.',12,'v',73,58.8,9.8,7750),
+  car('Ferrari F40 · V8 2.9 L','V8 biturbo del superdeportivo que celebró los 40 años de Ferrari.',8,'v',82,69.5,7.8,7000),
+  car('Porsche 911 SC · bóxer 3.0 L','Seis cilindros opuestos refrigerados por aire.',6,'boxer',95,70.4,8.5,5500),
+  car('Lamborghini Miura P400 · V12','V12 central transversal del pionero de los superdeportivos.',12,'v',82,62,9.5,7000),
+  car('Toyota Supra Mk IV · 2JZ-GTE','Seis cilindros en línea biturbo, célebre por su robustez.',6,'inline',86,86,8.5,5600),
+  car('Honda NSX NA1 · C30A V6','V6 atmosférico de altas revoluciones con distribución VTEC.',6,'v',90,78,10.2,7300),
+  car('BMW M3 E46 · S54','Seis cilindros en línea atmosférico de altas revoluciones.',6,'inline',87,91,11.5,7900),
+  car('Subaru Impreza WRX STI · EJ20','Bóxer turbo de cuatro cilindros, base de numerosas leyendas de rally.',4,'boxer',92,75,8,7000),
+  car('Chevrolet Corvette C2 · 327 V8','V8 americano de 5.4 litros para el Corvette Sting Ray.',8,'v',101.6,82.6,10.5,6000),
+  car('McLaren F1 · BMW S70/2 V12','V12 atmosférico de 6.1 litros diseñado para un superdeportivo ligero.',12,'v',86,87,11,7500),
+  car('Nissan Skyline GT-R R34 · RB26','Seis cilindros en línea biturbo, famoso por su legado en competición.',6,'inline',86,73.7,8.5,6800),
+  car('Jaguar E-Type · XK 4.2','Seis cilindros en línea de carrera larga para el clásico británico.',6,'inline',92.1,106,9,5400),
+  car('Dodge Charger 426 Hemi · V8','Gran V8 americano de cámaras hemisféricas.',8,'v',107.95,95.25,10.25,6000),
+  car('Chevrolet Camaro SS · LS3 V8','V8 atmosférico moderno de 6.2 litros.',8,'v',103.25,92,10.7,6000),
 ];
