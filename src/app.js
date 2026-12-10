@@ -1,10 +1,10 @@
 import { DEFAULTS, simulate, phaseAt } from './physics.js';
-import { EngineRenderer, drawChart } from './renderer.js?v=full-engine-view-1';
+import { EngineRenderer, drawChart } from './renderer.js?v=famous-engine-catalog-1';
 import { catalog } from './data.js';
 
 const $ = id => document.getElementById(id);
-const fields = ['rpm','load','cylinders','layout','cycleType','bore','stroke','compression','advance','initialTemp','initialPressure'];
-let config = { ...DEFAULTS }, result = simulate(config), angle = 548, running = true, lastTime = 0, speedFactor = 1, chartKind = 'pv', libraryFilter = '';
+const fields = ['rpm','load','cylinders','layout','cycleType','bore','stroke','compression','advance','initialTemp','initialPressure'];let config = { ...DEFAULTS }, result = simulate(config), angle = 548, running = true, lastTime = 0, speedFactor = 1, chartKind = 'pv', libraryFilter = '', engineModelName = '';
+$('libraryCount').textContent=String(catalog.length).padStart(2,'0');$('catalogTotal').textContent=`— 01 / ${catalog.length}`;
 const phaseInfo = {
   power:['EXPANSIÓN','La carga caliente se expande','Los gases empujan el pistón hacia abajo y entregan trabajo al cigüeñal.'],
   exhaust:['ESCAPE','Salen los gases quemados','La válvula de escape abre y el pistón desplaza los gases hacia el colector.'],
@@ -20,8 +20,9 @@ function formatter(n,d=0){return Number.isFinite(n)?n.toLocaleString('es-ES',{mi
 function refresh() {
   result = simulate(config);
   const cycleName=config.cycle==='otto'?'Otto':'Diésel ideal';
-  $('engineTitle').textContent=`Motor de cuatro tiempos · ${cycleName}`;$('cycleBreadcrumb').textContent=`4 TIEMPOS · ${cycleName.toUpperCase()}`;
-  $('engineViewTitle').textContent=engine.fullEngine?`Motor completo · ${config.layout==='inline'?'en línea':config.layout==='v'?'en V':'bóxer'}`:'Conjunto monocilíndrico';
+  $('engineTitle').textContent=engineModelName||`Motor de cuatro tiempos · ${cycleName}`;$('cycleBreadcrumb').textContent=engineModelName?`${config.cylinders} CILINDROS · PERFIL EDUCATIVO`:`4 TIEMPOS · ${cycleName.toUpperCase()}`;
+  const layoutName={inline:'en línea',v:'en V',boxer:'bóxer',w:'en W'}[config.layout]||'en línea';
+  $('engineViewTitle').textContent=engine.fullEngine?`Motor completo · ${layoutName}`:'Conjunto monocilíndrico';
   $('advance').closest('.field').classList.toggle('hidden',config.cycle==='diesel');
   $('rpmValue').textContent=formatter(config.rpm); $('torqueValue').textContent=formatter(result.metrics.torque,1);
   $('powerValue').textContent=formatter(result.metrics.power/1000,1); $('hpValue').textContent=`${formatter(result.metrics.power/735.499,1)} CV`;
@@ -52,7 +53,7 @@ function renderChart(){
   drawChart($('chartCanvas'),result,chartKind);
 }
 fields.forEach(id=>$(id).addEventListener('input',()=>{
-  const el=$(id), value=el.tagName==='SELECT'?el.value:+el.value;
+  const el=$(id), value=el.tagName==='SELECT'?el.value:+el.value;engineModelName='';
   if(id==='bore'||id==='stroke')config[id]=value/1000;
   else if(id==='initialPressure')config[id]=value*1e5;
   else if(id==='load')config[id]=value/100;
@@ -62,12 +63,10 @@ fields.forEach(id=>$(id).addEventListener('input',()=>{
   refresh();draw();
 }));
 function syncFields(){fields.forEach(id=>{const el=$(id);if(!el)return;let v=config[id];if(id==='bore'||id==='stroke')v*=1000;if(id==='initialPressure')v/=1e5;if(id==='load')v*=100;if(id==='cycleType')v=config.cycle;el.value=v;});}
-const presets={standard:{...DEFAULTS},performance:{...DEFAULTS,rpm:2600,bore:.086,stroke:.075,compression:12,advance:22,load:.8},torque:{...DEFAULTS,rpm:1400,bore:.095,stroke:.1,compression:9.5,load:.8},diesel:{...DEFAULTS,rpm:1800,compression:14,advance:0,cycle:'diesel',load:.7}};
-$('applyPreset').addEventListener('click',()=>{config={...config,...presets[$('presetSelect').value]};syncFields();refresh();draw();});
+const presets={standard:{...DEFAULTS},performance:{...DEFAULTS,rpm:2600,bore:.086,stroke:.075,compression:12,advance:22,load:.8},torque:{...DEFAULTS,rpm:1400,bore:.095,stroke:.1,compression:9.5,load:.8},diesel:{...DEFAULTS,rpm:1800,compression:14,advance:0,cycle:'diesel',load:.7}};$('applyPreset').addEventListener('click',()=>{engineModelName='';config={...config,...presets[$('presetSelect').value]};syncFields();refresh();draw();});
 function readProfiles(){try{return JSON.parse(localStorage.getItem('motorlab-profiles')||'{}');}catch{return {};}}
 function updateProfileOptions(){const select=$('savedProfiles'),selected=select.value,profiles=readProfiles();select.innerHTML='<option value="">Mis configuraciones</option>';for(const name of Object.keys(profiles).sort()){const o=document.createElement('option');o.value=name;o.textContent=name;select.append(o);}if(profiles[selected])select.value=selected;}
-$('saveProfile').addEventListener('click',()=>{const name=$('profileName').value.trim();if(!name){$('profileName').focus();return;}const profiles=readProfiles();profiles[name]={...config};try{localStorage.setItem('motorlab-profiles',JSON.stringify(profiles));$('profileName').value='';updateProfileOptions();$('savedProfiles').value=name;}catch{$('profileName').placeholder='No se pudo guardar';}});
-$('loadProfile').addEventListener('click',()=>{const profile=readProfiles()[$('savedProfiles').value];if(!profile)return;config={...DEFAULTS,...profile};syncFields();refresh();draw();});
+$('saveProfile').addEventListener('click',()=>{const name=$('profileName').value.trim();if(!name){$('profileName').focus();return;}const profiles=readProfiles();profiles[name]={...config};try{localStorage.setItem('motorlab-profiles',JSON.stringify(profiles));$('profileName').value='';updateProfileOptions();$('savedProfiles').value=name;}catch{$('profileName').placeholder='No se pudo guardar';}});$('loadProfile').addEventListener('click',()=>{engineModelName='';const profile=readProfiles()[$('savedProfiles').value];if(!profile)return;config={...DEFAULTS,...profile};syncFields();refresh();draw();});
 $('deleteProfile').addEventListener('click',()=>{const name=$('savedProfiles').value;if(!name)return;const profiles=readProfiles();delete profiles[name];try{localStorage.setItem('motorlab-profiles',JSON.stringify(profiles));updateProfileOptions();}catch{}});
 updateProfileOptions();
 $('playBtn').addEventListener('click',()=>{running=!running;$('playBtn').textContent=running?'Ⅱ':'▶';$('playBtn').setAttribute('aria-label',running?'Pausar simulación':'Iniciar simulación');});
@@ -81,8 +80,7 @@ $('exportData').addEventListener('click',()=>{
   link.href=url;link.download=`motorlab-${config.cycle}-cycle.csv`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 $('rpm').addEventListener('input',e=>$('rpmValue').textContent=formatter(+e.target.value));
-$('advancedBtn').addEventListener('click',()=>{$('advancedFields').classList.toggle('hidden');$('advancedBtn').textContent=$('advancedFields').classList.contains('hidden')?'AVANZADO⌄':'AVANZADO⌃';});
-$('resetBtn').addEventListener('click',()=>{config={...DEFAULTS};fields.forEach(id=>{const el=$(id);if(id==='cycleType')el.value='otto';else if(id==='initialPressure')el.value=1;else if(id==='load')el.value=65;else if(id==='bore'||id==='stroke')el.value=86;else el.value=config[id]??el.value;});angle=548;running=true;$('playBtn').textContent='Ⅱ';$('speed').value=3;speedFactor=.052;$('speedText').textContent='0.05×';refresh();draw();});
+$('advancedBtn').addEventListener('click',()=>{$('advancedFields').classList.toggle('hidden');$('advancedBtn').textContent=$('advancedFields').classList.contains('hidden')?'AVANZADO⌄':'AVANZADO⌃';});$('resetBtn').addEventListener('click',()=>{engineModelName='';config={...DEFAULTS};fields.forEach(id=>{const el=$(id);if(id==='cycleType')el.value='otto';else if(id==='initialPressure')el.value=1;else if(id==='load')el.value=65;else if(id==='bore'||id==='stroke')el.value=86;else el.value=config[id]??el.value;});angle=548;running=true;$('playBtn').textContent='Ⅱ';$('speed').value=3;speedFactor=.052;$('speedText').textContent='0.05×';refresh();draw();});
 $('speed').value=3; speedFactor=.052; $('speedText').textContent='0.05×';
 document.querySelectorAll('[data-section]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-section]').forEach(b=>{b.classList.remove('selected');b.setAttribute('aria-pressed','false');});btn.classList.add('selected');btn.setAttribute('aria-pressed','true');engine.section=btn.dataset.section==='section';renderAngle();draw();}));
 document.querySelectorAll('[data-engine-view]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-engine-view]').forEach(b=>{b.classList.remove('selected');b.setAttribute('aria-pressed','false');});btn.classList.add('selected');btn.setAttribute('aria-pressed','true');engine.fullEngine=btn.dataset.engineView==='full';$('componentTip').classList.add('hidden');refresh();draw();}));
@@ -91,7 +89,7 @@ function renderLibrary(){
   const grid=$('libraryGrid'), q=libraryFilter.toLocaleLowerCase('es');
   const list=catalog.filter(x=>`${x.name} ${x.type} ${x.desc}`.toLocaleLowerCase('es').includes(q));
   grid.innerHTML=''; let current='';
-  for(const item of list){if(item.type!==current){current=item.type;const h=document.createElement('h2');h.className='library-category-title';h.textContent=current;grid.append(h);}const card=document.createElement('article');card.className=`library-card ${item.ready?'ready':''}`;card.innerHTML=`<div class="card-art ${item.color}"><span class="art-label">${item.type.toUpperCase()}</span><div class="engine-glyph"><i></i><b></b><em></em></div><span class="art-index">${String(catalog.indexOf(item)+1).padStart(2,'0')}</span></div><div class="card-content"><span class="card-tag">${item.tag}</span><h3>${item.name}</h3><p>${item.desc}</p><button>${item.ready?'ABRIR SIMULADOR':'MÓDULO EN PREPARACIÓN'} <span>↗</span></button></div>`;if(item.ready)card.querySelector('button').onclick=()=>{config.cycle=item.cycle||'otto';$('cycleType').value=config.cycle;refresh();setView('simulator');};grid.append(card);}
+  for(const item of list){if(item.type!==current){current=item.type;const h=document.createElement('h2');h.className='library-category-title';h.textContent=current;grid.append(h);}const card=document.createElement('article');card.className=`library-card ${item.ready?'ready':''}`;card.innerHTML=`<div class="card-art ${item.color}"><span class="art-label">${item.type.toUpperCase()}</span><div class="engine-glyph"><i></i><b></b><em></em></div><span class="art-index">${String(catalog.indexOf(item)+1).padStart(2,'0')}</span></div><div class="card-content"><span class="card-tag">${item.tag}</span><h3>${item.name}</h3><p>${item.desc}</p><button>${item.ready?'ABRIR SIMULADOR':'MÓDULO EN PREPARACIÓN'} <span>↗</span></button></div>`;if(item.ready)card.querySelector('button').onclick=()=>{engineModelName=item.name;config={...config,...(item.config||{}),cycle:item.cycle||'otto'};syncFields();refresh();setView('simulator');draw();};grid.append(card);}
   if(!list.length)grid.innerHTML='<div class="empty-state">No hay motores que coincidan con esa búsqueda.</div>';
 }
 function setView(view){const lib=view==='library';$('simulatorView').classList.toggle('hidden',lib);$('libraryView').classList.toggle('hidden',!lib);document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.view===view));if(lib)renderLibrary();else{requestAnimationFrame(()=>{renderChart();draw();});}}
