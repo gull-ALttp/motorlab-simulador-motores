@@ -23,7 +23,7 @@ export class EngineRenderer {
   }
   drawFullEngine(theta, sim, w, h, unit) {
     const c=this.ctx, count=sim.config.cylinders, layout=sim.config.layout;
-    const bankCount=layout==='inline'?count:Math.ceil(count/2);
+    const bankCount=layout==='inline'?count:layout==='w'?Math.ceil(count/4):Math.ceil(count/2);
     const shaftLength=Math.min(w-110,Math.max(92,bankCount*47));
     const pitch=bankCount>1?shaftLength/(bankCount-1):0;
     const strokePx=Math.max(18,Math.min(43,h*.135,bankCount>5?pitch*.72:43));
@@ -31,15 +31,16 @@ export class EngineRenderer {
     const cx=w*.5, crankY=h*(layout==='v'?.72:.69);
     const entries=[];
     for(let i=0;i<count;i++){
-      const bank=layout==='inline'?0:i%2, index=layout==='inline'?i:Math.floor(i/2);
-      const bankSize=layout==='inline'?count:Math.ceil((count-bank)/2);
+      const bank=layout==='inline'?0:layout==='w'?i%4:i%2, index=layout==='inline'?i:layout==='w'?Math.floor(i/4):Math.floor(i/2);
+      const bankSize=layout==='inline'?count:layout==='w'?Math.ceil((count-bank)/4):Math.ceil((count-bank)/2);
       let x,y,alpha=0;
       if(layout==='boxer'){
         x=cx; y=h*.5+(index-(bankSize-1)/2)*Math.min(42,(h-100)/Math.max(1,bankSize-1));
         alpha=bank===0?Math.PI/2:-Math.PI/2;
       }else{
         x=cx+(index-(bankSize-1)/2)*pitch; y=crankY;
-        if(layout==='v')alpha=bank===0?.58:-.58;
+        if(layout==='v')alpha=bank===0?.72:-.72;
+        if(layout==='w')alpha=[.90,.30,-.30,-.90][bank];
       }
       entries.push({i,bank,x,y,alpha});
     }
@@ -50,7 +51,7 @@ export class EngineRenderer {
       c.beginPath();c.roundRect(cx-34*unit,h*.5-shaftLength*.55,68*unit,shaftLength*1.1,14*unit);c.fill();c.stroke();
       c.strokeStyle='#68766d';c.lineWidth=9*unit;c.beginPath();c.moveTo(cx,h*.5-shaftLength*.52);c.lineTo(cx,h*.5+shaftLength*.52);c.stroke();
     }else{
-      const caseY=crankY+8*unit, caseW=shaftLength+(layout==='v'?strokePx*2:36*unit);
+      const caseY=crankY+8*unit, caseW=shaftLength+(layout==='v'?strokePx*2:layout==='w'?strokePx*2.7:36*unit);
       c.beginPath();c.roundRect(cx-caseW/2,caseY,caseW,56*unit,12*unit);c.fill();c.stroke();
       c.strokeStyle='#68766d';c.lineWidth=9*unit;c.beginPath();c.moveTo(cx-caseW*.44,crankY+27*unit);c.lineTo(cx+caseW*.44,crankY+27*unit);c.stroke();
     }
@@ -94,7 +95,7 @@ export class EngineRenderer {
       c.beginPath();c.arc(x,y,3.8*unit,0,Math.PI*2);c.fill();
     }
     c.textAlign='left';c.fillStyle='#849189';c.font=`${9*unit}px "DM Mono", monospace`;
-    c.fillText(`${layout==='inline'?'EN LÍNEA':layout==='v'?'EN V':'BÓXER'} · ${count} CILINDROS`,14,h-14);
+    c.fillText(`${layout==='inline'?'EN LÍNEA':layout==='v'?'EN V':layout==='w'?'EN W':'BÓXER'} · ${count} CILINDROS`,14,h-14);
     this.pointer=(px,py)=>{for(const hit of hits.slice().reverse())if(((px-hit.x)/hit.rx)**2+((py-hit.y)/hit.ry)**2<=1)return hit.key;return null;};
     c.restore();
   }
